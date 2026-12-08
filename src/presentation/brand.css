@@ -1,0 +1,116 @@
+@import "@fontsource/anton/latin-400.css";
+
+@font-face {
+  font-family: "Space Mono";
+  src: url("../assets/space-mono-latin-400.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+.vm-game-logo,
+.vm-dev-mark {
+  --vm-negro: #141414;
+  --vm-crema: #fff6e5;
+  --vm-tinta: #1b1b2f;
+  --vm-amarillo: #ffe600;
+  --vm-rosa: #ff2e88;
+  --vm-cian: #2ec4f1;
+  font-family: "Anton", Impact, sans-serif;
+}
+
+.vm-game-logo {
+  display: inline-flex;
+  flex-direction: column;
+  font-size: clamp(2.5rem, 9vw, 7rem);
+  line-height: 0.92;
+}
+
+.vm-game-logo:not([data-variant="stamp"]) .vm-game-logo-words {
+  display: flex;
+  flex-direction: column;
+}
+
+.vm-game-logo[data-variant="dark"] .vm-game-logo-words > span {
+  color: var(--vm-amarillo);
+  -webkit-text-stroke: 3px var(--vm-rosa);
+  text-shadow: 7px 7px var(--vm-rosa);
+  paint-order: stroke fill;
+}
+
+.vm-game-logo[data-variant="dark"] .vm-game-logo-words > span:last-child {
+  color: var(--vm-rosa);
+  -webkit-text-stroke-color: var(--vm-amarillo);
+  text-shadow: 7px 7px var(--vm-amarillo);
+}
+
+.vm-game-logo:is([data-variant="light"], [data-variant="stamp"]) {
+  --vm-rosa: #bf1b5b;
+}
+
+.vm-game-logo[data-variant="light"] {
+  color: var(--vm-tinta);
+}
+
+.vm-game-logo[data-variant="light"] .vm-game-logo-words > span:last-child {
+  color: var(--vm-rosa);
+}
+
+.vm-game-logo[data-variant="stamp"] {
+  align-items: center;
+  gap: 0.25em;
+  padding: 0.3em 0.4em;
+  border: 4px solid currentColor;
+  border-radius: 4px;
+  color: var(--vm-rosa);
+  font-size: clamp(1.15rem, 4.8vw, 2.5rem);
+  white-space: nowrap;
+  transform: rotate(-8deg);
+}
+
+.vm-game-logo-caption {
+  font: 400 max(0.65rem, 0.37em)/1.2 "Space Mono", monospace;
+}
+
+.vm-dev-mark {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+.vm-dev-mark[data-variant="wordmark"] {
+  gap: 0.25em;
+  padding: 0.2em 0.3em;
+  color: var(--vm-crema);
+  background: var(--vm-tinta);
+  line-height: 1;
+  letter-spacing: 2px;
+}
+
+.vm-dev-mark[data-variant="wordmark"][data-surface="light"] {
+  color: var(--vm-tinta);
+  background: var(--vm-crema);
+}
+
+.vm-dev-mark[data-variant="wordmark"]::after {
+  width: 0.29em;
+  height: 0.7em;
+  background: var(--vm-cian);
+  content: "";
+}
+
+.vm-dev-mark[data-variant="badge"] {
+  box-sizing: border-box;
+  width: 2em;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 4px solid var(--vm-tinta);
+  border-radius: 50%;
+  background: var(--vm-crema);
+}
+
+.vm-dev-mark[data-variant="badge"] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

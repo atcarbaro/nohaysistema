@@ -416,7 +416,9 @@ export function App() {
       <header className="masthead">
         <div className="brand">
           <span className="seal" aria-hidden="true">
-            ✦
+            <span className="seal-file">
+              <span className="seal-check" />
+            </span>
           </span>
           <span>
             Dirección Nacional de
