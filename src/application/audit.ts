@@ -1,4 +1,10 @@
-import { auditDay, roll, weekTerms } from "../content/week";
+import {
+  auditDay,
+  auditLimits,
+  roll,
+  weekTerms,
+  type WeekNumber,
+} from "../content/week";
 import type { Decision } from "../domain/rules";
 
 export const auditReasons = {
@@ -14,11 +20,32 @@ export type Resolution = {
   decision: Decision;
   fault?: AuditFault;
 };
-export type Audit = {
+type Review = {
   sample: number[];
   found: number;
   protected: number;
 };
+export type Audit = Review & {
+  limit: number;
+  status: "cleared" | "warning" | "dismissed";
+  fine: number;
+};
+
+export function assessAudit(
+  review: Review,
+  week: WeekNumber,
+  warned: boolean,
+): Audit {
+  const limit = auditLimits[week];
+  const over = review.found - review.protected > limit;
+  const status = !over ? "cleared" : warned ? "dismissed" : "warning";
+  return {
+    ...review,
+    limit,
+    status,
+    fine: status === "warning" ? weekTerms.warningFine : 0,
+  };
+}
 
 export function resolutionFault(
   day: number,
@@ -44,7 +71,7 @@ export function reviewWeek(
   resolutions: Resolution[],
   suspicion: number,
   protection: number,
-): Audit {
+): Review {
   const count = Math.ceil(resolutions.length / reviewScope(suspicion).divisor);
   const sample = resolutions
     .map((_, index) => index)

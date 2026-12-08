@@ -133,7 +133,7 @@ export async function hydrate() {
     )
       return;
     void write({
-      version: 5,
+      version: 6,
       profile: state.profile,
       game: state.game,
       settings: state.settings,

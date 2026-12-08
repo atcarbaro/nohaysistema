@@ -1,3 +1,5 @@
+import { start, type Game } from "../src/application/game";
+import { auditDay } from "../src/content/week";
 import { expect, test, type Page } from "@playwright/test";
 
 const action = (page: Page, name: string | RegExp) =>
@@ -154,7 +156,7 @@ test("plays five shifts with corruption, pays rent, and reopens the Archive offl
           read.onsuccess = () => {
             request.result.close();
             resolve(
-              read.result?.version === 5 &&
+              read.result?.version === 6 &&
                 read.result?.profile?.unlocked?.includes("notary") &&
                 read.result?.game?.phase === "ending",
             );
@@ -173,4 +175,72 @@ test("plays five shifts with corruption, pays rent, and reopens the Archive offl
   ).toBeDisabled();
   await action(page, "Intentar otra semana").click();
   await expect(page.getByText("Jornada 1 / 5", { exact: true })).toBeVisible();
+});
+
+test("shows Benavides's warning and allows rent after the first exceeded audit", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(action(page, "Nueva partida")).toBeVisible();
+  const initial = start(101);
+  const game: Game = {
+    ...initial,
+    day: auditDay,
+    phase: "counter",
+    suspicion: 80,
+    balance: 220,
+    order: "backdate",
+    report: { ...initial.report, accepted: 1 },
+    resolutions: Array.from({ length: 7 }, (_, index) => ({
+      day: 0,
+      ticket: 100 + index,
+      name: "Turno " + index,
+      decision: "approve",
+      fault: "irregularApproval",
+    })),
+  };
+  await page.evaluate(
+    (game) =>
+      new Promise<void>((resolve, reject) => {
+        const request = indexedDB.open("vuelve-manana", 1);
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const transaction = request.result.transaction("save", "readwrite");
+          transaction.oncomplete = () => {
+            request.result.close();
+            resolve();
+          };
+          transaction.onerror = () => reject(transaction.error);
+          transaction.objectStore("save").put(
+            {
+              version: 6,
+              game,
+              settings: {
+                untimed: true,
+                sound: false,
+                scale: 1,
+                reducedMotion: true,
+              },
+              profile: { files: 0, unlocked: [], ledger: [] },
+            },
+            "campaign",
+          );
+        };
+      }),
+    game,
+  );
+  await page.reload();
+  await action(page, "Continuar partida").click();
+  await action(page, "Cerrar jornada").click();
+  await expect(page.getByText(/Auditoría con amonestación/)).toBeVisible();
+  await expect(
+    page.getByRole("complementary", { name: "Memorándum de Benavides" }),
+  ).toContainText("S/ 50");
+  await action(page, "Elegir carta").click();
+  await page.locator(".choices").getByRole("button").first().click();
+  await action(page, "Ir al domingo").click();
+  await action(page, "Pagar el alquiler").click();
+  await expect(
+    page.getByRole("heading", { name: "Semana completada con amonestación" }),
+  ).toBeVisible();
 });

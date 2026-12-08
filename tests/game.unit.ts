@@ -1,4 +1,5 @@
 import {
+  assessAudit,
   resolutionFault,
   reviewScope,
   reviewWeek,
@@ -77,7 +78,13 @@ function finishFriday(blue: boolean, seed = 151) {
     if (day === auditDay)
       game = blue
         ? apply(game, { type: "SetInk", ink: "Azul" })
-        : { ...game, suspicion: 70 };
+        : {
+            ...game,
+            suspicion: 70,
+            protection: 0,
+            build: [],
+            order: "backdate",
+          };
     while (game.queue.length) game = submit(call(game));
     game = apply(game, { type: "CloseWorkday" });
     if (day === auditDay) return game;
@@ -210,7 +217,7 @@ describe("economy", () => {
       profile: { files: 1, unlocked: [], ledger: [] },
     });
     expect(migrated).toMatchObject({
-      version: 5,
+      version: 6,
       game: { balance: 120, current: { bribeAward: 20 } },
     });
     expect(submit(migrated.game!, "reject").balance).toBe(140);
@@ -433,30 +440,75 @@ describe("the Friday review", () => {
     expect(submit(accepted).resolutions[0].fault).toBeUndefined();
   });
 
-  it("fires on Friday at three uncovered faults, independent of score and high suspicion", () => {
+  it("applies strict limits of 6, 5, 4 and 3 after protection", () => {
+    const review = { sample: [], found: 7, protected: 1 };
+    expect(assessAudit(review, 1, false)).toMatchObject({
+      limit: 6,
+      status: "cleared",
+      fine: 0,
+    });
+    expect(assessAudit(review, 2, false)).toMatchObject({
+      limit: 5,
+      status: "warning",
+      fine: 50,
+    });
+    expect(assessAudit({ ...review, found: 5 }, 3, false)).toMatchObject({
+      limit: 4,
+      status: "cleared",
+    });
+    expect(assessAudit({ ...review, found: 4 }, 4, true)).toMatchObject({
+      limit: 3,
+      status: "cleared",
+    });
+    expect(assessAudit({ ...review, found: 5 }, 4, true)).toMatchObject({
+      limit: 3,
+      status: "dismissed",
+      fine: 0,
+    });
+  });
+
+  it("charges S/ 50 only on the first Friday excess and dismisses on a later excess", () => {
+    const resolutions = history.map((entry, index) => ({
+      ...entry,
+      fault: index < 7 ? ("irregularApproval" as const) : undefined,
+    }));
     const active = {
       ...open(start(9)),
+      balance: 220,
       suspicion: 99,
       order: "backdate" as const,
-      resolutions: history,
+      resolutions,
     };
     const hold = { ...active, report: { ...active.report, accepted: 1 } };
     expect(apply(hold, { type: "CloseWorkday" }).result).toBeUndefined();
     const friday = { ...hold, day: auditDay };
-    expect(apply(friday, { type: "CloseWorkday" })).toMatchObject({
+    const warned = apply(friday, { type: "CloseWorkday" });
+    expect(warned).toMatchObject({
       suspicion: 99,
-      result: "audit",
+      balance: 210,
+      warned: true,
+      audit: { found: 7, protected: 0, status: "warning", limit: 6, fine: 50 },
     });
+    expect(warned.result).toBeUndefined();
+    expect(apply(warned, { type: "CloseWorkday" })).toBe(warned);
+    expect(apply(warned, { type: "ReadReport" }).phase).toBe("improvement");
+    expect(
+      apply({ ...friday, balance: 0 }, { type: "CloseWorkday" }).balance,
+    ).toBe(-10);
     expect(
       apply({ ...friday, protection: 1 }, { type: "CloseWorkday" }),
     ).toMatchObject({
-      suspicion: 99,
       result: "passed",
-      audit: { found: 3, protected: 1 },
+      balance: 260,
+      audit: { found: 7, protected: 1, status: "cleared" },
     });
     expect(
-      apply({ ...friday, resolutions: [] }, { type: "CloseWorkday" }),
-    ).toMatchObject({ suspicion: 99, result: "passed" });
+      apply({ ...friday, week: 2, warned: true }, { type: "CloseWorkday" }),
+    ).toMatchObject({
+      result: "audit",
+      balance: 260,
+      audit: { limit: 5, status: "dismissed", fine: 0 },
+    });
   });
 });
 
@@ -466,9 +518,10 @@ describe("Friday, rent and persistence", () => {
     (blue) => {
       let game = finishFriday(blue);
       expect(game.day).toBe(4);
-      expect(game.result).toBe(blue ? "passed" : "audit");
+      expect(game.audit?.status).toBe(blue ? "cleared" : "warning");
+      const warned = game.warned;
       game = apply(game, { type: "ReadReport" });
-      if (blue) {
+      {
         expect(game.phase).toBe("improvement");
         expect(game.balance).toBeGreaterThanOrEqual(weekTerms.rent);
         game = apply(game, { type: "ChooseUpgrade", id: offers(game)[0] });
@@ -479,6 +532,7 @@ describe("Friday, rent and persistence", () => {
         ).toBe("eviction");
         game = apply(sunday, { type: "SettleRent" });
         expect(game.balance).toBe(sunday.balance - 200);
+        expect(game.warned).toBe(warned);
       }
       expect(game.phase).toBe("ending");
       const settings = {
@@ -490,7 +544,7 @@ describe("Friday, rent and persistence", () => {
       expect(
         decodeSave(
           structuredClone({
-            version: 5,
+            version: 6,
             game,
             settings,
             profile: { files: 2, unlocked: [], ledger: [] },

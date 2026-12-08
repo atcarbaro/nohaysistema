@@ -845,3 +845,15 @@ footer {
   background: var(--mint);
   box-shadow: inset 0 0 0 2px var(--paper);
 }
+
+.audit-memo {
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--ink);
+  border-left: 8px solid var(--pink);
+  background: var(--paper);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-family: var(--type);
+}
+.audit-memo > * + * {
+  margin-top: 0.35rem;
+}

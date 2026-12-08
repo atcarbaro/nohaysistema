@@ -7,7 +7,7 @@ import { Desk, dayDate } from "./Desk";
 import { Office } from "./Office";
 import ruwalBadge from "../assets/ruwal.webp";
 import { Archive, Progress, WeekChoice } from "./Week";
-import { auditDay, auditRule, weekTerms } from "../content/week";
+import { auditDay, auditLimits, auditRule, weekTerms } from "../content/week";
 
 type Panel = "manual" | "settings" | "restart" | "archive";
 const money = (amount: number) => `S/ ${amount}`;
@@ -186,9 +186,13 @@ function Bulletin({ game, onManual }: { game: Game; onManual: () => void }) {
         </ul>
         <p>
           Con tu sospecha actual, la auditora revisaría{" "}
-          {reviewScope(game.suspicion).label}. Si encuentra{" "}
-          {weekTerms.dismissalFaults} faltas sin cubrir, te despiden. Cada
-          protección cubre una.
+          {reviewScope(game.suspicion).label}. Esta semana se permiten hasta{" "}
+          {auditLimits[game.week]} faltas sin cubrir.
+          {game.warned
+            ? " Si vuelves a superar el límite, te despiden."
+            : " Si superas el límite, recibirás una amonestación y un descuento de " +
+              money(weekTerms.warningFine) +
+              "."}
         </p>
         <div className="actions">
           <button
@@ -259,9 +263,11 @@ function WorkReport({ game }: { game: Game }) {
       <h2>{audit ? "Resultado de la auditoría" : "Informe de jornada"}</h2>
       {audit && (
         <p className="new-rule">
-          {game.result === "passed"
-            ? "Auditoría aprobada"
-            : "Auditoría desaprobada"}
+          {review?.status === "warning"
+            ? "Auditoría con amonestación"
+            : game.result === "passed"
+              ? "Auditoría aprobada"
+              : "Auditoría desaprobada"}
           {review && (
             <>
               {" "}
@@ -272,6 +278,17 @@ function WorkReport({ game }: { game: Game }) {
             </>
           )}
         </p>
+      )}
+      {review?.status === "warning" && (
+        <aside className="audit-memo" aria-label="Memorándum de Benavides">
+          <span className="eyebrow">Lic. Benavides · Jefatura</span>
+          <h3>Memorándum de amonestación</h3>
+          <p>
+            Superaste el límite de {review.limit} faltas. Se descontaron{" "}
+            <strong>{money(review.fine)}</strong>.
+          </p>
+          <p>Un segundo exceso en la misma carrera termina en despido.</p>
+        </aside>
       )}
       {audit && review && game.resolutionLogPartial && (
         <p>
@@ -332,7 +349,7 @@ function WorkReport({ game }: { game: Game }) {
         </div>
         <div>
           <dt>Neto de la jornada</dt>
-          <dd>{money(report.wage)}</dd>
+          <dd>{money(report.wage - (review?.fine ?? 0))}</dd>
         </div>
         <div>
           <dt>Sospecha</dt>

@@ -102,7 +102,7 @@ const oldSave = z.object({
   }),
 });
 const record = z.object({
-  version: z.literal(5),
+  version: z.literal(6),
   settings,
   profile,
   game: z
@@ -120,8 +120,21 @@ const record = z.object({
       score: count,
       ink,
       result: result.optional(),
+      week: z
+        .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])
+        .default(1),
+      warned: z.boolean().default(false),
       audit: z
-        .object({ sample: z.array(count), found: count, protected: count })
+        .object({
+          sample: z.array(count),
+          found: count,
+          protected: count,
+          limit: count.default(2),
+          status: z
+            .enum(["cleared", "warning", "dismissed"])
+            .default("cleared"),
+          fine: count.default(0),
+        })
         .optional(),
       resolutionLogPartial: z.boolean().optional(),
       resolutions: z
@@ -174,7 +187,7 @@ const record = z.object({
           backdated: z.boolean(),
         })
         .optional(),
-      balance: count,
+      balance: z.number().int(),
       suspicion: count.max(100),
       report: z.object({
         correct: count,
@@ -195,7 +208,7 @@ const record = z.object({
 });
 export type Settings = z.infer<typeof settings>;
 export type Save = {
-  version: 5;
+  version: 6;
   game: Game | null;
   settings: Settings;
   profile: Profile;
@@ -215,6 +228,7 @@ function open() {
 
 const oldEconomy = record.extend({ version: z.literal(3) });
 const oldAudit = record.extend({ version: z.literal(4) });
+const oldDiscipline = record.extend({ version: z.literal(5) });
 const oldBribes: Record<BribeId, number> = {
   coffee: 2,
   bill: 5,
@@ -260,7 +274,7 @@ export function decodeSave(input: unknown): Save {
     .safeParse(input);
   if (original.success)
     return {
-      version: 5,
+      version: 6,
       game: null,
       profile: emptyProfile,
       settings: original.data.settings,
@@ -269,7 +283,7 @@ export function decodeSave(input: unknown): Save {
   if (prior.success) {
     const { profile } = prior.data;
     return {
-      version: 5,
+      version: 6,
       game: null,
       settings: prior.data.settings,
       profile: {
@@ -293,14 +307,14 @@ export function decodeSave(input: unknown): Save {
   const previousEconomy = oldEconomy.safeParse(input);
   if (previousEconomy.success) {
     const { game, ...rest } = previousEconomy.data;
-    return { ...rest, version: 5, game: game ? rescaleAttempt(game) : null };
+    return { ...rest, version: 6, game: game ? rescaleAttempt(game) : null };
   }
   const previousAudit = oldAudit.safeParse(input);
   if (previousAudit.success) {
     const { game, ...rest } = previousAudit.data;
     return {
       ...rest,
-      version: 5,
+      version: 6,
       game: game
         ? {
             ...game,
@@ -308,6 +322,15 @@ export function decodeSave(input: unknown): Save {
           }
         : null,
     };
+  }
+  const previousDiscipline = oldDiscipline.safeParse(input);
+  if (previousDiscipline.success) {
+    const { game, ...rest } = previousDiscipline.data;
+    const migrated =
+      game?.audit && game.result === "audit"
+        ? { ...game, audit: { ...game.audit, status: "dismissed" as const } }
+        : game;
+    return { ...rest, version: 6, game: migrated };
   }
   return record.parse(input);
 }

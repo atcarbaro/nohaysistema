@@ -1,9 +1,11 @@
 export const workdays = 5;
 export const auditDay = workdays - 1;
+export const auditLimits = { 1: 6, 2: 5, 3: 4, 4: 3 } as const;
+export type WeekNumber = keyof typeof auditLimits;
 export const weekTerms = {
   seconds: 240,
   auditSeconds: 240,
-  dismissalFaults: 3,
+  warningFine: 50,
   halfReview: 31,
   fullReview: 61,
   detention: 100,

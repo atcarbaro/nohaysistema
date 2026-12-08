@@ -29,6 +29,7 @@ import {
   type Result,
   type UnlockId,
   type UpgradeId,
+  type WeekNumber,
 } from "../content/week";
 import {
   has,
@@ -40,6 +41,7 @@ import {
 } from "./progression";
 
 import {
+  assessAudit,
   resolutionFault,
   reviewWeek,
   type Audit,
@@ -126,6 +128,8 @@ export type Game = {
   score: number;
   ink: "Azul" | "Negra";
   result?: Result;
+  week: WeekNumber;
+  warned: boolean;
   audit?: Audit;
   resolutions: Resolution[];
   resolutionLogPartial?: boolean;
@@ -199,6 +203,8 @@ export function start(
     batch: 0,
     score: 0,
     ink: "Negra",
+    week: 1,
+    warned: false,
     resolutions: [],
     protection: 0,
     draw: 0,
@@ -248,11 +254,15 @@ function close(game: Game, timed: boolean): [Game, GameEvent] {
   const suspicion = bound(charged - cooling);
   const review =
     audit && !detained
-      ? reviewWeek(
-          game.seed,
-          game.resolutions,
-          suspicion,
-          protection + Number(has(game, "union")),
+      ? assessAudit(
+          reviewWeek(
+            game.seed,
+            game.resolutions,
+            suspicion,
+            protection + Number(has(game, "union")),
+          ),
+          game.week,
+          game.warned,
         )
       : undefined;
   const fines = met || has(game, "photos") ? 0 : order.fine;
@@ -265,11 +275,11 @@ function close(game: Game, timed: boolean): [Game, GameEvent] {
   const wage = Math.max(0, salary + (met ? order.pay : 0) + tariff - fines);
   const result: Result | undefined = detained
     ? "suspicion"
-    : review
-      ? review.found - review.protected >= weekTerms.dismissalFaults
-        ? "audit"
-        : "passed"
-      : undefined;
+    : review?.status === "dismissed"
+      ? "audit"
+      : review?.status === "cleared"
+        ? "passed"
+        : undefined;
   const interrupted =
     game.current && !audit
       ? [
@@ -287,9 +297,10 @@ function close(game: Game, timed: boolean): [Game, GameEvent] {
       lastBribeHeat: Math.max(0, game.lastBribeHeat - cooling),
       suspicion,
       audit: review,
+      warned: game.warned || review?.status === "warning",
       protection,
       result,
-      balance: game.balance + wage,
+      balance: game.balance + wage - (review?.fine ?? 0),
       phase: "report",
       current: undefined,
       queue: [],

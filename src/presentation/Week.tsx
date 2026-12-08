@@ -219,11 +219,17 @@ export function Archive({ game, begin }: { game?: Game; begin?: () => void }) {
         <section>
           <div className="eyebrow">{game.name}</div>
           <h2 className={activeResult === "passed" ? undefined : "loss"}>
-            {activeResult === "passed" ? "Semana aprobada" : "VUELVA MAÑANA"}
+            {activeResult === "passed"
+              ? game.warned
+                ? "Semana completada con amonestación"
+                : "Semana aprobada"
+              : "VUELVA MAÑANA"}
           </h2>
           <p>
-            {results[activeResult]} · {game.score} puntos · Mejor racha{" "}
-            {game.best}.
+            {activeResult === "passed" && game.warned
+              ? "Alquiler pagado"
+              : results[activeResult]}{" "}
+            · {game.score} puntos · Mejor racha {game.best}.
           </p>
           <p>
             Ganaste <b>{archiveReward(game)}</b> expedientes de archivo.
