@@ -16,7 +16,7 @@ Cómo se juega
 Una partida dura 4 semanas de 5 jornadas. Se juega en 4 pasos que se repiten:
 1.  Atiendes la ventanilla. Revisas documentos, encuentras errores y sellas. En el camino te ofrecen sobornos y tu jefe te da órdenes.
 2.  Al cerrar el día eliges 1 de 3 cartas. Cada carta es una ventaja permanente para esa partida.
-3.  El viernes viene el auditor. Revisa tus expedientes de la semana: si encuentra 3 faltas o más, te despiden. Cuanto más alta tu sospecha, más expedientes revisa.
+3.  El viernes viene el auditor. Revisa tus expedientes de la semana. Si encuentra más faltas de las permitidas (6 en la semana 1, y el límite baja hasta 3 en la semana 4), la primera vez te amonestan y la segunda te despiden. Cuanto más alta tu sospecha, más expedientes revisa.
 4.  El domingo pagas el alquiler. Si no te alcanza, pierdes.
 Si sobrevives a la cuarta auditoría, te nombran y ganas. Si pierdes, aparece el sello VUELVA MAÑANA y desbloqueas contenido nuevo para la próxima partida.
 Una jornada típica (3–5 minutos)
@@ -383,7 +383,20 @@ Cualquier error tuyo sale a la luz
 100
 —
 Te detienen: fin de la partida
-Dos formas de perder, separadas: la detención ocurre solo al llegar a 100 de sospecha, en cualquier momento. El despido ocurre solo el viernes, si el auditor encuentra 3 faltas o más. Una falta es aprobar algo con errores o rechazar algo que estaba en regla. Aceptar un soborno no es una falta por sí mismo: sube la sospecha, y la sospecha hace que el auditor revise más. La protección del jefe anula una falta encontrada.
+Dos formas de perder, separadas: la detención ocurre solo al llegar a 100 de sospecha, en cualquier momento. El despido ocurre solo el viernes, la segunda vez que el auditor encuentra más faltas de las permitidas. Una falta es aprobar algo con errores o rechazar algo que estaba en regla. Aceptar un soborno no es una falta por sí mismo: sube la sospecha, y la sospecha hace que el auditor revise más. La protección del jefe anula una falta encontrada.
+Límite de faltas por auditoría
+Semana
+Faltas que el auditor puede encontrar sin castigo
+1
+Hasta 6
+2
+Hasta 5
+3
+Hasta 4
+4 (auditoría final)
+Hasta 3
+Amonestación: la primera vez que pasas el límite no te despiden. Te descuentan S/ 50 y Benavides te deja un memorándum sobre el escritorio. La segunda vez, en cualquier semana posterior, te despiden.
+Ejemplo: atiendes unos 60 expedientes en la semana y cometes 6 errores. Con sospecha baja, el auditor revisa unos 15 y suele encontrar 1 o 2. Con sospecha media revisa 30 y encuentra unos 3. Con sospecha alta revisa todo y encuentra los 6.
 Baja con: jornadas sin sobornos (−5), denunciar (−8), cumplir una orden de protección del jefe, y algunas cartas.
 Cambios normativos
 Cada jornada empieza con un boletín que cambia al menos una regla. Es la principal palanca de dificultad y el vehículo de la sátira: las normas reflejan lo que pasa en el país.
@@ -531,7 +544,7 @@ Semana 4
 Toda la oficina reunida: alianzas, chismes y una propuesta de la red
 El periódico ("El Diario Oficial del Pueblo") aparece al cierre de cada semana. Titulares, avisos y caricaturas reaccionan a tus decisiones y anuncian las normas que vienen.
 Auditorías: los jefes
-Cada viernes hay una jornada especial contra un auditor con una regla única. Para pasar, el auditor debe encontrar menos de 3 faltas en tus expedientes de la semana; su regla especial cambia qué cuenta como falta o cuánto revisa. La cuarta semana trae el jefe final.
+Cada viernes hay una jornada especial contra un auditor con una regla única. Para pasar, el auditor no debe encontrar más faltas de las permitidas esa semana (6, 5, 4 y 3; ver la sección de sospecha); su regla especial cambia qué cuenta como falta o cuánto revisa. La cuarta semana trae el jefe final.
 Semana
 Auditor
 Regla especial
