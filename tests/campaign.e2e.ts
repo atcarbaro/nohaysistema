@@ -6,7 +6,7 @@ const action = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: typeof name === "string" });
 async function begin(page: Page) {
   await page.goto("/");
-  await action(page, "Ir al juego").click();
+  await action(page, "Saltar intro").click();
   await action(page, "Ajustes").click();
   await page.getByLabel("Jornada sin límite de tiempo").check();
   await page.getByLabel("Efectos de sonido").uncheck();
@@ -22,18 +22,16 @@ test("offers the intro on first visit and lets players replay it from settings",
   page,
 }) => {
   await page.goto("/");
-  await expect(action(page, "Ver introducción")).toBeVisible();
-  await expect(page.locator("#intro-video")).not.toHaveAttribute("src");
-  await action(page, "Ir al juego").click();
+  await expect(action(page, "Ver introducción")).toHaveCount(0);
+  await action(page, "Saltar intro").click();
   await expect(action(page, "Nueva partida")).toBeVisible();
   await page.reload();
   await expect(action(page, "Nueva partida")).toBeVisible();
   await expect(page.locator("#intro-screen")).toBeHidden();
+  await page.route("**/intro.mp4", (route) => route.abort());
   await action(page, "Ajustes").click();
   await action(page, "Ver introducción").click();
   await expect(page.locator("#intro-screen")).toBeVisible();
-  await page.route("**/intro.mp4", (route) => route.abort());
-  await action(page, "Ver introducción").click();
   await expect(page.getByRole("status")).toContainText("no pudo cargar");
   await action(page, "Ir al juego").click();
   await expect(action(page, "Ajustes")).toBeFocused();
@@ -42,8 +40,16 @@ test("offers the intro on first visit and lets players replay it from settings",
 test("plays the intro inline and opens the menu when the video ends", async ({
   page,
 }) => {
+  let releaseVideo!: () => void;
+  const pendingVideo = new Promise<void>((resolve) => {
+    releaseVideo = resolve;
+  });
+  await page.route("**/intro.mp4", async (route) => {
+    await pendingVideo;
+    await route.continue();
+  });
   await page.setViewportSize({ width: 2560, height: 1295 });
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const media = page.locator(".intro-media");
   const wide = await media.boundingBox();
   expect(wide?.width).toBe(1280);
@@ -53,15 +59,6 @@ test("plays the intro inline and opens the menu when the video ends", async ({
   const mobile = await media.boundingBox();
   expect(mobile?.width).toBe(390);
   expect(mobile!.width / mobile!.height).toBeCloseTo(16 / 9);
-  let releaseVideo!: () => void;
-  const pendingVideo = new Promise<void>((resolve) => {
-    releaseVideo = resolve;
-  });
-  await page.route("**/intro.mp4", async (route) => {
-    await pendingVideo;
-    await route.continue();
-  });
-  await action(page, "Ver introducción").click();
   const introVideo = page.locator("#intro-video");
   await expect(introVideo).not.toHaveAttribute("controls");
   await expect(action(page, "Saltar intro")).toBeVisible();
@@ -71,6 +68,9 @@ test("plays the intro inline and opens the menu when the video ends", async ({
     .poll(() => introVideo.evaluate((element) => (element as HTMLVideoElement).currentTime))
     .toBeGreaterThan(0);
   await expect(page.locator("#intro-status")).toBeHidden();
+  await expect(introVideo).toHaveJSProperty("muted", true);
+  await action(page, "Activar sonido").click();
+  await expect(introVideo).toHaveJSProperty("muted", false);
   await introVideo.evaluate((element) => {
     const video = element as HTMLVideoElement;
     video.currentTime = video.duration - 0.25;
@@ -89,7 +89,7 @@ test("stacks the title above the complete office frame at every viewport size", 
   for (const width of [390, 815, 2560]) {
     await page.setViewportSize({ width, height: width === 2560 ? 1295 : 900 });
     await page.goto("/");
-    if (width === 390) await action(page, "Ir al juego").click();
+    if (width === 390) await action(page, "Saltar intro").click();
     await expect(canvas).toBeVisible();
     const titleBox = await title.boundingBox();
     const officeBox = await office.boundingBox();
@@ -275,7 +275,7 @@ test("shows Benavides's warning and allows rent after the first exceeded audit",
   page,
 }) => {
   await page.goto("/");
-  await action(page, "Ir al juego").click();
+  await action(page, "Saltar intro").click();
   await expect(action(page, "Nueva partida")).toBeVisible();
   const initial = start(101);
   const game: Game = {

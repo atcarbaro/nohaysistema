@@ -109,13 +109,14 @@
           <div class="intro-bar">
             <h1 id="intro-title">Vuelve <span>Mañana</span></h1>
             <div class="intro-actions">
-              <button id="intro-play" type="button">Ver introducción</button>
-              <button id="intro-exit" type="button">Ir al juego</button>
+              <button id="intro-play" type="button" hidden>Reintentar</button>
+              <button id="intro-sound" type="button" hidden>Activar sonido</button>
+              <button id="intro-exit" type="button">Saltar intro</button>
             </div>
           </div>
           <div class="intro-media">
             <img id="intro-poster" width="768" height="432" alt="" data-src="./intro-poster.jpg" />
-            <video id="intro-video" aria-label="Introducción de Vuelve Mañana" data-src="./intro.mp4" preload="none" playsinline disablepictureinpicture disableremoteplayback hidden></video>
+            <video id="intro-video" aria-label="Introducción de Vuelve Mañana" data-src="./intro.mp4" preload="none" muted playsinline disablepictureinpicture disableremoteplayback hidden></video>
             <p id="intro-status" role="status"></p>
           </div>
         </div>
@@ -127,6 +128,9 @@
         if (localStorage.getItem("vm.introSeen") !== "1") {
           const poster = document.getElementById("intro-poster");
           poster.src = poster.dataset.src;
+          const status = document.getElementById("intro-status");
+          status.setAttribute("data-loading", "");
+          status.textContent = "Cargando introducción…";
           document.getElementById("intro-screen").hidden = false;
           document.getElementById("root").hidden = true;
         }

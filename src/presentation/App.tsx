@@ -528,12 +528,10 @@ export function App() {
               <button
                 onClick={() => {
                   setPanel(undefined);
-                  requestAnimationFrame(() =>
-                    document.dispatchEvent(
-                      new CustomEvent("vm:show-intro", {
-                        detail: settingsButton.current,
-                      }),
-                    ),
+                  document.dispatchEvent(
+                    new CustomEvent("vm:show-intro", {
+                      detail: settingsButton.current,
+                    }),
                   );
                 }}
               >

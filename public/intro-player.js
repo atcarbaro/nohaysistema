@@ -1,10 +1,11 @@
-/* global document, localStorage, setTimeout, clearTimeout */
+/* global document, localStorage, setTimeout, clearTimeout, requestAnimationFrame */
 
 const intro = document.getElementById("intro-screen");
 const root = document.getElementById("root");
 const poster = document.getElementById("intro-poster");
 const video = document.getElementById("intro-video");
 const play = document.getElementById("intro-play");
+const sound = document.getElementById("intro-sound");
 const exit = document.getElementById("intro-exit");
 const status = document.getElementById("intro-status");
 let attempt = 0;
@@ -34,7 +35,8 @@ function resetPlayer() {
     video.load();
   }
   video.hidden = true;
-  play.hidden = false;
+  play.hidden = true;
+  sound.hidden = true;
 }
 
 function showError(currentAttempt) {
@@ -42,7 +44,7 @@ function showError(currentAttempt) {
   resetPlayer();
   exit.textContent = "Ir al juego";
   status.textContent = "La introducción no pudo cargar. Puedes reintentar o ir al juego.";
-  play.textContent = "Reintentar";
+  play.hidden = false;
   play.focus();
 }
 
@@ -59,19 +61,35 @@ function closeIntro() {
   returnFocus = undefined;
 }
 
-play.addEventListener("click", () => {
+function startIntro(muted) {
   const currentAttempt = ++attempt;
+  clearLoading();
   showLoading();
   play.hidden = true;
+  sound.hidden = true;
   exit.textContent = "Saltar intro";
-  exit.focus();
+  video.muted = muted;
+  sound.textContent = muted ? "Activar sonido" : "Silenciar";
   video.poster = poster.src;
   video.src = video.dataset.src;
   video.hidden = false;
   void video.play().catch(() => showError(currentAttempt));
+}
+
+play.addEventListener("click", () => {
+  startIntro(video.muted);
+  exit.focus();
 });
 
-video.addEventListener("playing", clearLoading);
+sound.addEventListener("click", () => {
+  video.muted = !video.muted;
+  sound.textContent = video.muted ? "Activar sonido" : "Silenciar";
+});
+
+video.addEventListener("playing", () => {
+  clearLoading();
+  sound.hidden = false;
+});
 video.addEventListener("waiting", () => {
   if (!video.hidden && video.hasAttribute("src")) showLoading();
 });
@@ -85,9 +103,12 @@ document.addEventListener("vm:show-intro", (event) => {
   returnFocus = event.detail;
   resetPlayer();
   if (!poster.hasAttribute("src")) poster.src = poster.dataset.src;
-  play.textContent = "Ver introducción";
-  exit.textContent = "Ir al juego";
   intro.hidden = false;
   root.hidden = true;
-  play.focus();
+  startIntro(false);
+  requestAnimationFrame(() => {
+    if (!intro.hidden && play.hidden) exit.focus();
+  });
 });
+
+if (!intro.hidden) startIntro(true);
