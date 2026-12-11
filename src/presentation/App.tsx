@@ -254,7 +254,7 @@ function WorkReport({ game }: { game: Game }) {
     }) ?? [];
   const failed = game.result && game.result !== "passed";
   return (
-    <section className="sheet">
+    <section className="sheet work-report">
       <div className="eyebrow">
         {audit
           ? "Viernes · Auditoría"
@@ -407,6 +407,7 @@ export function App() {
   const { game, settings, playing, saveFailed, begin, resume, menu } =
     useGame();
   const [panel, setPanel] = useState<Panel>();
+  const settingsButton = useRef<HTMLButtonElement>(null);
   return (
     <div
       className="shell"
@@ -437,7 +438,9 @@ export function App() {
               <button onClick={menu}>Menú</button>
             </>
           )}
-          <button onClick={() => setPanel("settings")}>Ajustes</button>
+          <button ref={settingsButton} onClick={() => setPanel("settings")}>
+            Ajustes
+          </button>
         </div>
       </header>
       {saveFailed && (
@@ -503,13 +506,6 @@ export function App() {
           </div>
         )}
       </main>
-      <footer>
-        <span className="footer-brand">
-          <img src={ruwalBadge} alt="Ruwal" width={192} height={192} /> VUELVE
-          MAÑANA
-        </span>
-        <span>VENTANILLA 07</span>
-      </footer>
       {panel && (
         <Modal
           title={
@@ -526,7 +522,25 @@ export function App() {
           {panel === "manual" && (
             <Manual day={game?.day ?? 0} seed={game?.seed ?? 0} />
           )}
-          {panel === "settings" && <Settings />}
+          {panel === "settings" && (
+            <>
+              <Settings />
+              <button
+                onClick={() => {
+                  setPanel(undefined);
+                  requestAnimationFrame(() =>
+                    document.dispatchEvent(
+                      new CustomEvent("vm:show-intro", {
+                        detail: settingsButton.current,
+                      }),
+                    ),
+                  );
+                }}
+              >
+                Ver introducción
+              </button>
+            </>
+          )}
           {panel === "archive" && <Archive />}
           {panel === "restart" && (
             <>

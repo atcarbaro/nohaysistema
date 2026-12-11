@@ -39,6 +39,11 @@ const defectsByPaper: Record<DocumentId, Partial<Record<Field, Defect>>> = {
 };
 const allFields = (id: DocumentId): readonly Field[] => documents[id].fields;
 type Position = { x: number; y: number; z: number; rotation: number };
+const paperInset = 14;
+const paperWidth = 225;
+const paperGap = 20;
+const paperColumnStep = paperWidth + paperGap;
+const paperRowStep = 235;
 type Drag = {
   id: DocumentId;
   pointer: number;
@@ -145,16 +150,20 @@ export function Desk({ game, onManual }: { game: Game; onManual: () => void }) {
                     }[event.choice]
                   : "";
 
-  const defaultPosition = (index: number): Position => {
-    const width = boardWidth;
-    const columns = width >= 740 ? 3 : width >= 480 ? 2 : 1;
-    return {
-      x: 14 + ((index % columns) * (width - 25)) / columns,
-      y: 14 + Math.floor(index / columns) * 235,
-      z: index,
-      rotation: 0,
-    };
-  };
+  const paperColumns = Math.max(
+    1,
+    Math.min(
+      3,
+      Math.floor((boardWidth - 2 * paperInset + paperGap) / paperColumnStep),
+    ),
+  );
+  const paperRows = Math.ceil((docket?.papers.length ?? 0) / paperColumns);
+  const defaultPosition = (index: number): Position => ({
+    x: paperInset + (index % paperColumns) * paperColumnStep,
+    y: paperInset + Math.floor(index / paperColumns) * paperRowStep,
+    z: index,
+    rotation: 0,
+  });
   function beginDrag(
     event: PointerEvent<HTMLButtonElement>,
     id: DocumentId,
@@ -290,8 +299,8 @@ export function Desk({ game, onManual }: { game: Game; onManual: () => void }) {
               ref={board}
               style={{
                 minHeight:
-                  boardWidth < 480
-                    ? docket.papers.length * 235 + 55
+                  paperColumns === 1 || paperRows > 2
+                    ? paperRows * paperRowStep + 55
                     : undefined,
               }}
               onDragOver={(event) => event.preventDefault()}
@@ -317,7 +326,10 @@ export function Desk({ game, onManual }: { game: Game; onManual: () => void }) {
                     className={`paper paper-${paper.id}`}
                     aria-label={documents[paper.id].title}
                     style={{
-                      left: Math.min(position.x, Math.max(8, boardWidth - 233)),
+                      left: Math.min(
+                        position.x,
+                        Math.max(8, boardWidth - paperWidth - 8),
+                      ),
                       top: position.y,
                       zIndex: position.z,
                       transform: `rotate(${position.rotation}deg)`,

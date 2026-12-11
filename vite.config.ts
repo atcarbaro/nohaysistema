@@ -19,11 +19,12 @@ export default defineConfig({
           source: `
 const prefix = "vuelve-manana:" + self.registration.scope + ":";
 const key = prefix + ${JSON.stringify(cache)};
-const files = ${JSON.stringify(["./", "./index.html", ...Object.keys(bundle).map((file) => "./" + file)])};
+const files = ${JSON.stringify(["./", "./index.html", "./intro-player.js", "./intro-poster.jpg", ...Object.keys(bundle).map((file) => "./" + file)])};
 self.addEventListener('install', event => event.waitUntil(caches.open(key).then(cache => cache.addAll(files)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(item => item.startsWith(prefix) && item !== key).map(item => caches.delete(item)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+  if (event.request.destination === 'video' || event.request.headers.has('range')) return;
   event.respondWith(caches.open(key).then(async cache =>
     (await cache.match(event.request, { ignoreVary: true })) ?? (event.request.mode === 'navigate' ? (await cache.match('./index.html')) : undefined) ?? fetch(event.request)
   ));

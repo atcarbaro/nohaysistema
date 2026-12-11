@@ -5,7 +5,6 @@ import { useGame } from "../application/store";
 import { shiftLimit } from "../application/progression";
 import { auditDay } from "../content/week";
 import type { Docket } from "../domain/rules";
-import intakeArt from "../assets/mesa-de-partes.webp";
 import citizenArt from "../assets/ciudadanos.webp";
 import routineArt from "../assets/publico.webp";
 import houseArt from "../assets/casa.webp";
@@ -66,7 +65,6 @@ function registerPortraits(
 
 class CounterScene extends Phaser.Scene {
   preload() {
-    this.load.image("intake", intakeArt);
     this.load.image("citizens", citizenArt);
     this.load.image("routine", routineArt);
     this.load.image("house", houseArt);
@@ -75,8 +73,9 @@ class CounterScene extends Phaser.Scene {
 
   create() {
     const background = this.add
-      .image(sceneWidth / 2, sceneHeight / 2, "intake")
-      .setDisplaySize(sceneWidth, sceneHeight);
+      .image(sceneWidth / 2, sceneHeight / 2, "house")
+      .setDisplaySize(sceneWidth, sceneHeight)
+      .setVisible(false);
     registerPortraits(this.textures.get("citizens"), sprites, 0.507, 4);
     registerPortraits(this.textures.get("routine"), routine, 0.5, 0, 0.02);
     if (this.textures.exists("staff")) {
@@ -91,7 +90,6 @@ class CounterScene extends Phaser.Scene {
       .image(sceneWidth / 2, counterEdge, "citizens")
       .setOrigin(0.5, 1)
       .setVisible(false);
-    const ledge = this.add.graphics().setDepth(1);
     const flash = this.add
       .rectangle(
         sceneWidth / 2,
@@ -102,7 +100,6 @@ class CounterScene extends Phaser.Scene {
         0,
       )
       .setDepth(2);
-    let sceneKey = "";
     let personKey = "";
     let lastQueue: Docket[] | undefined;
     const systemMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -114,14 +111,7 @@ class CounterScene extends Phaser.Scene {
       const game = state.playing ? state.game : null;
       const reducedMotion =
         state.settings.reducedMotion || systemMotion.matches;
-      const key = game?.phase === "household" ? "house" : "intake";
-      if (key !== sceneKey) {
-        sceneKey = key;
-        background.setTexture(key).setDisplaySize(sceneWidth, sceneHeight);
-        ledge.clear();
-        if (key !== "house")
-          ledge.fillStyle(ink).fillRect(0, counterEdge - 2, sceneWidth, 4);
-      }
+      background.setVisible(game?.phase === "household");
       if (
         lastQueue !== game?.queue ||
         !previous ||
@@ -222,7 +212,7 @@ export function Office() {
       width: sceneWidth,
       height: sceneHeight,
       parent: parent.current,
-      backgroundColor: "#1b1b2f",
+      transparent: true,
       render: { antialias: true },
       banner: false,
       audio: { noAudio: true },

@@ -8,10 +8,118 @@
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" sizes="any" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <link rel="manifest" href="./site.webmanifest" />
+    <link rel="stylesheet" href="/src/presentation/style.css" />
     <title>Vuelve Mañana</title>
+    <style>
+      #intro-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        box-sizing: border-box;
+        overflow: auto;
+        background: radial-gradient(circle, #1b1b2f29 0.65px, transparent 0.8px) 0 0 / 6px 6px, #fff6e5;
+        color: #1b1b2f;
+        font: 1rem/1.4 "Space Grotesk Variable", system-ui, sans-serif;
+      }
+      #intro-screen [hidden], #intro-screen[hidden] { display: none; }
+      #intro-screen .intro-shell {
+        min-height: 100%;
+      }
+      #intro-screen .masthead { min-height: 76px; box-sizing: border-box; }
+      #intro-screen .intro-card { border-bottom: 3px solid #1b1b2f; }
+      #intro-screen .intro-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.65rem 1rem;
+        padding: clamp(0.7rem, 2vw, 1.1rem);
+        padding-inline: max(1rem, calc((100% - 1280px) / 2));
+        background: #141414;
+        color: #fff6e5;
+      }
+      #intro-screen .intro-media {
+        position: relative;
+        width: min(100%, 1280px, max(320px, calc((100svh - 11rem) * 16 / 9)));
+        aspect-ratio: 16 / 9;
+        margin-inline: auto;
+        overflow: hidden;
+        background: #1b1b2f;
+      }
+      #intro-screen img, #intro-screen video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        pointer-events: none;
+      }
+      #intro-screen h1 {
+        margin: 0;
+        color: #ffe600;
+        font: 400 clamp(1.35rem, 4vw, 2.15rem)/1.1 "Anton", Impact, sans-serif;
+        text-transform: uppercase;
+      }
+      #intro-screen h1 span { color: #ff2e88; }
+      #intro-screen .intro-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+      #intro-screen button {
+        min-height: 44px;
+        padding: 0.45rem 0.8rem;
+        border: 2px solid #141414;
+        border-radius: 2px 4px 3px 1px;
+        background: #fff6e5;
+        color: #1b1b2f;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 700;
+      }
+      #intro-screen #intro-play { background: #ffe600; box-shadow: 3px 3px 0 #ff2e88; }
+      #intro-screen button:hover { background: #ffc145; }
+      #intro-screen #intro-play:hover { background: #2ec4f1; }
+      #intro-screen button:focus-visible { outline: 3px solid #2ec4f1; outline-offset: 2px; }
+      #intro-status { margin: 0; padding: 0.55rem 1rem; background: #fff6e5; }
+      #intro-status:empty { display: none; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <section id="intro-screen" aria-labelledby="intro-title" hidden>
+      <div class="intro-shell">
+        <header class="masthead">
+          <div class="brand">
+            <span class="seal" aria-hidden="true"><span class="seal-file"><span class="seal-check"></span></span></span>
+            <span>Dirección Nacional de<br /><b>Trámites y Conformidades</b></span>
+          </div>
+        </header>
+        <div class="intro-card">
+          <div class="intro-bar">
+            <h1 id="intro-title">Vuelve <span>Mañana</span></h1>
+            <div class="intro-actions">
+              <button id="intro-play" type="button">Ver introducción</button>
+              <button id="intro-exit" type="button">Ir al juego</button>
+            </div>
+          </div>
+          <div class="intro-media">
+            <img id="intro-poster" width="768" height="432" alt="" data-src="./intro-poster.jpg" />
+            <video id="intro-video" aria-label="Introducción de Vuelve Mañana" data-src="./intro.mp4" preload="none" playsinline disablepictureinpicture disableremoteplayback hidden></video>
+          </div>
+          <p id="intro-status" role="status"></p>
+        </div>
+      </div>
+    </section>
+    <div id="root" tabindex="-1"></div>
+    <script>
+      try {
+        if (localStorage.getItem("vm.introSeen") !== "1") {
+          const poster = document.getElementById("intro-poster");
+          poster.src = poster.dataset.src;
+          document.getElementById("intro-screen").hidden = false;
+          document.getElementById("root").hidden = true;
+        }
+      } catch {
+        // Players with unavailable storage can enter the game directly.
+      }
+    </script>
+    <script src="/intro-player.js" async></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

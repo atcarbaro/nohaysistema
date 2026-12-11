@@ -6,6 +6,7 @@ const action = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, exact: typeof name === "string" });
 async function begin(page: Page) {
   await page.goto("/");
+  await action(page, "Ir al juego").click();
   await action(page, "Ajustes").click();
   await page.getByLabel("Jornada sin límite de tiempo").check();
   await page.getByLabel("Efectos de sonido").uncheck();
@@ -17,27 +18,92 @@ async function submit(page: Page, decision = /^Aprobar/) {
   await action(page, "Entregar expediente").click();
 }
 
+test("offers the intro on first visit and lets players replay it from settings", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(action(page, "Ver introducción")).toBeVisible();
+  await expect(page.locator("#intro-video")).not.toHaveAttribute("src");
+  await action(page, "Ir al juego").click();
+  await expect(action(page, "Nueva partida")).toBeVisible();
+  await page.reload();
+  await expect(action(page, "Nueva partida")).toBeVisible();
+  await expect(page.locator("#intro-screen")).toBeHidden();
+  await action(page, "Ajustes").click();
+  await action(page, "Ver introducción").click();
+  await expect(page.locator("#intro-screen")).toBeVisible();
+  await page.route("**/intro.mp4", (route) => route.abort());
+  await action(page, "Ver introducción").click();
+  await expect(page.getByRole("status")).toContainText("no pudo cargar");
+  await action(page, "Ir al juego").click();
+  await expect(action(page, "Ajustes")).toBeFocused();
+});
+
+test("plays the intro inline and opens the menu when the video ends", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 2560, height: 1295 });
+  await page.goto("/");
+  const media = page.locator(".intro-media");
+  const wide = await media.boundingBox();
+  expect(wide?.width).toBe(1280);
+  expect(wide?.height).toBe(720);
+  expect(wide?.x).toBeCloseTo(640, 0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobile = await media.boundingBox();
+  expect(mobile?.width).toBe(390);
+  expect(mobile!.width / mobile!.height).toBeCloseTo(16 / 9);
+  await action(page, "Ver introducción").click();
+  const introVideo = page.locator("#intro-video");
+  await expect(introVideo).not.toHaveAttribute("controls");
+  await expect(action(page, "Saltar intro")).toBeVisible();
+  await expect
+    .poll(() => introVideo.evaluate((element) => (element as HTMLVideoElement).currentTime))
+    .toBeGreaterThan(0);
+  await introVideo.evaluate((element) => {
+    const video = element as HTMLVideoElement;
+    video.currentTime = video.duration - 0.25;
+  });
+  await expect(action(page, "Nueva partida")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("#intro-screen")).toBeHidden();
+});
+
 test("stacks the title above the complete office frame at every viewport size", async ({
   page,
 }) => {
   const title = page.locator(".title-screen");
   const office = page.locator('.office[data-scene="title"]');
   const canvas = office.locator("canvas");
-  for (const width of [390, 815, 1500]) {
-    await page.setViewportSize({ width, height: 900 });
+  for (const width of [390, 815, 2560]) {
+    await page.setViewportSize({ width, height: width === 2560 ? 1295 : 900 });
     await page.goto("/");
+    if (width === 390) await action(page, "Ir al juego").click();
     await expect(canvas).toBeVisible();
     const titleBox = await title.boundingBox();
     const officeBox = await office.boundingBox();
     const canvasBox = await canvas.boundingBox();
     if (!titleBox || !officeBox || !canvasBox)
       throw new Error("Missing title frame");
+    expect(titleBox.x).toBe(0);
+    expect(titleBox.width).toBe(width);
     expect(officeBox.y).toBeGreaterThanOrEqual(
       titleBox.y + titleBox.height - 1,
     );
     expect(Math.abs(officeBox.width - titleBox.width)).toBeLessThan(1);
-    expect(Math.abs(officeBox.width - canvasBox.width)).toBeLessThan(1);
+    expect(canvasBox.width).toBeLessThanOrEqual(Math.min(width, 1344));
+    expect(canvasBox.x + canvasBox.width / 2).toBeCloseTo(width / 2, 0);
     expect(canvasBox.width / canvasBox.height).toBeCloseTo(3, 2);
+    const titleHeading = await title.getByRole("heading", { level: 1 }).boundingBox();
+    const tagline = await title.getByText("Cinco jornadas", { exact: false }).boundingBox();
+    expect(titleHeading!.y + titleHeading!.height).toBeLessThan(tagline!.y);
+    if (width === 2560) {
+      expect(titleBox.height).toBeLessThan(350);
+      await action(page, "Nueva partida").click();
+      const gameCanvas = page.locator('.office[data-scene="bulletin"] canvas');
+      await expect(gameCanvas).toBeVisible();
+      expect((await gameCanvas.boundingBox())?.height).toBe(canvasBox.height);
+    }
   }
 });
 
@@ -47,6 +113,9 @@ test("reuses the draggable desk and distinguishes matches from incompatible fiel
   await begin(page);
   await action(page, "Abrir ventanilla").click();
   await action(page, /Llamar siguiente/).click();
+  const deskBox = await page.getByRole("region", { name: "Escritorio" }).boundingBox();
+  expect(deskBox?.x).toBe(0);
+  expect(deskBox?.width).toBe(page.viewportSize()?.width);
   const paper = page.getByRole("article", { name: "Cédula de identidad" });
   const handle = await action(page, "Cédula de identidad").boundingBox();
   const initial = await paper.boundingBox();
@@ -58,6 +127,11 @@ test("reuses the draggable desk and distinguishes matches from incompatible fiel
   expect((await paper.boundingBox())!.x).toBeGreaterThan(initial.x + 20);
   await submit(page);
   await action(page, /Llamar siguiente/).click();
+  const identityBox = await paper.boundingBox();
+  const formBox = await page
+    .getByRole("article", { name: "Formulario único" })
+    .boundingBox();
+  expect(formBox!.x - (identityBox!.x + identityBox!.width)).toBeCloseTo(20);
   await action(page, /Cotejar/).click();
   await action(page, /Cédula de identidad · DNI/).click();
   await action(page, /Formulario único · Nombre/).click();
@@ -105,6 +179,15 @@ test("plays five shifts with corruption, pays rent, and reopens the Archive offl
     await action(page, "Elegir carta").click();
     const choices = page.locator(".choices").getByRole("button");
     await expect(choices).toHaveCount(3);
+    if (day === 0) {
+      const progress = await page.locator(".run-progress").boundingBox();
+      const selection = await page.locator(".card-selection").boundingBox();
+      const first = await choices.first().boundingBox();
+      const last = await choices.last().boundingBox();
+      expect(selection!.y).toBeCloseTo(progress!.y + progress!.height);
+      expect(selection!.width).toBeGreaterThan(1100);
+      expect(first!.y).toBe(last!.y);
+    }
     await choices.first().click();
   }
   await expect(
@@ -181,6 +264,7 @@ test("shows Benavides's warning and allows rent after the first exceeded audit",
   page,
 }) => {
   await page.goto("/");
+  await action(page, "Ir al juego").click();
   await expect(action(page, "Nueva partida")).toBeVisible();
   const initial = start(101);
   const game: Game = {

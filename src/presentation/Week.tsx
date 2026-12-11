@@ -138,7 +138,7 @@ export function WeekChoice({ game }: { game: Game }) {
   const options = offers(game, game.draw + (saturday ? 101 : 0));
   const full = game.build.length >= weekTerms.cardLimit;
   return (
-    <section className="sheet">
+    <section className="sheet card-selection">
       <div className="eyebrow">
         {saturday
           ? "Sábado · Alquiler pendiente S/ " + weekTerms.rent

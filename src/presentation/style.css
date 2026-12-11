@@ -87,13 +87,15 @@ h3 {
   line-height: 1.1;
 }
 .shell {
-  max-width: 1450px;
-  min-height: 100vh;
-  margin: auto;
-  padding: 0 clamp(0.65rem, 3vw, 3.5rem);
+  --page-gutter: clamp(0.65rem, 2vw, 2rem);
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
 }
-.masthead,
-footer {
+.shell > main {
+  flex: 1;
+}
+.masthead {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -101,7 +103,7 @@ footer {
 }
 .masthead {
   min-height: 76px;
-  padding: 0.6rem 0;
+  padding: 0.6rem var(--page-gutter, clamp(0.65rem, 2vw, 2rem));
   border-bottom: 3px solid var(--ink);
 }
 .brand {
@@ -157,7 +159,6 @@ footer {
 }
 .eyebrow,
 .day-tag,
-footer,
 kbd {
   font-family: var(--type);
 }
@@ -175,14 +176,22 @@ kbd {
   font-weight: 700;
 }
 .office {
+  --office-width: min(100%, 84rem, max(42rem, 125svh));
   position: relative;
   isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--office-width) minmax(0, 1fr);
   overflow: hidden;
-  background: var(--blue);
-  border: 3px solid var(--ink);
-  border-top: 0;
+  background: var(--dots),
+    repeating-linear-gradient(90deg, #202846 0 4rem, #263456 4rem 4.15rem);
+  border-bottom: 3px solid var(--ink);
+}
+.office:not([data-scene="household"]) {
+  background: #1b1b2f url("../assets/mesa-de-partes-panorama.webp") center 90% / cover no-repeat;
 }
 .office-canvas {
+  position: relative;
+  grid-area: 1 / 2;
   aspect-ratio: 3 / 1;
 }
 .office-canvas canvas {
@@ -193,6 +202,8 @@ kbd {
 .office-overlay {
   position: absolute;
   inset: 0;
+  width: var(--office-width);
+  margin-inline: auto;
   pointer-events: none;
   display: flex;
   justify-content: space-between;
@@ -241,8 +252,7 @@ kbd {
 main[data-view="title"] {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  border: 3px solid var(--ink);
-  border-top: 0;
+  align-content: start;
 }
 main[data-view="title"] .office {
   grid-area: 2 / 1;
@@ -258,7 +268,9 @@ main[data-view="title"] .office-overlay {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: clamp(1.15rem, 4.3vw, 4.5rem);
+  align-items: center;
+  text-align: center;
+  padding: clamp(1rem, 2svh, 1.6rem) clamp(1rem, 4vw, 3rem);
   color: var(--paper);
   background: var(--black);
   position: relative;
@@ -273,28 +285,18 @@ main[data-view="title"] .office-overlay {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Ccircle cx='1' cy='1' r='.75' fill='%23ff2e88' opacity='.28'/%3E%3C/svg%3E");
   clip-path: polygon(30% 0, 100% 0, 100% 82%);
 }
-.title-badge,
-.footer-brand img {
+.title-badge {
   display: block;
   height: auto;
   border-radius: 4px;
-}
-.title-badge {
-  width: clamp(3.25rem, 5vw, 4rem);
-}
-.footer-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.footer-brand img {
-  width: 1.8rem;
+  width: clamp(2.25rem, 4vw, 2.75rem);
 }
 .title-screen h1 {
-  font: 400 clamp(3.4rem, 7.1vw, 7.15rem)/0.96 var(--headline);
+  width: fit-content;
+  font: 400 clamp(3.25rem, min(9vw, 7svh), 4.25rem)/0.96 var(--headline);
   text-transform: uppercase;
   letter-spacing: 0.015em;
-  margin: 0.17em 0 0.26em;
+  margin: 0.18em 0 0.35em;
   color: var(--electric);
   rotate: -3deg;
   -webkit-text-stroke: 1px var(--black);
@@ -306,7 +308,10 @@ main[data-view="title"] .office-overlay {
   filter: drop-shadow(2px 1px 0 var(--electric));
 }
 .title-screen p {
-  margin-bottom: 1.1rem;
+  margin-bottom: 0.8rem;
+}
+.title-screen .actions {
+  justify-content: center;
 }
 .title-screen button {
   border-color: var(--paper);
@@ -322,16 +327,54 @@ main[data-view="title"] .office-overlay {
 .title-screen :focus-visible {
   outline-color: var(--cyan);
 }
+main[data-view="game"] {
+  display: flex;
+  flex-direction: column;
+}
 .gameplay {
-  border: 3px solid var(--ink);
-  border-top: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   background: var(--paper);
+}
+.gameplay > .desk {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.desk-grid,
+.desk-grid > :first-child,
+.board {
+  flex: 1;
+}
+.desk-grid > :first-child {
+  display: flex;
+  flex-direction: column;
 }
 .sheet {
   max-width: 780px;
   min-height: 280px;
   padding: clamp(1rem, 3vw, 2.4rem);
   margin: auto;
+}
+.work-report {
+  width: 100%;
+  max-width: 56rem;
+}
+.card-selection {
+  width: 100%;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding-block: clamp(1rem, 2.5svh, 2rem);
+}
+.card-selection .choices {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: clamp(0.8rem, 1.4vw, 1.3rem);
+}
+.card-selection .choice-card {
+  padding: clamp(0.85rem, 1.5vw, 1.25rem);
+  min-height: clamp(8rem, 17svh, 11rem);
+  font-size: clamp(1rem, 0.9rem + 0.35vw, 1.2rem);
 }
 .sheet > * + *,
 .manual > * + *,
@@ -621,10 +664,11 @@ summary {
   font-weight: 700;
 }
 .empty-desk {
-  display: grid;
-  justify-items: start;
-  gap: 0.85rem;
-  padding: 1.2rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  padding: 0.75rem 1rem;
 }
 .ledger {
   display: grid;
@@ -681,11 +725,6 @@ dialog .section-head {
 }
 .manual li + li {
   margin-top: 0.35rem;
-}
-footer {
-  padding: 1.1rem 0;
-  font-size: 0.75em;
-  letter-spacing: 0.065em;
 }
 .save-error {
   background: var(--pink);
@@ -771,7 +810,7 @@ footer {
     border-left: 0;
   }
   .title-screen h1 {
-    font-size: clamp(3rem, 10vw, 6.4rem);
+    font-size: clamp(3rem, 10vw, 4.25rem);
     rotate: -2deg;
   }
 }
