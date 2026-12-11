@@ -42,10 +42,9 @@ test("plays the intro inline and opens the menu when the video ends", async ({
 }) => {
   await page.addInitScript(() => {
     const nativePlay = HTMLMediaElement.prototype.play;
-    let blockAutoplay = true;
     HTMLMediaElement.prototype.play = function () {
-      if (this.id === "intro-video" && blockAutoplay) {
-        blockAutoplay = false;
+      if (this.id === "intro-video" && !this.muted) {
+        this.dataset.playRequestedAt = String(performance.now());
         return Promise.reject(
           new DOMException("Autoplay blocked", "NotAllowedError"),
         );
@@ -67,6 +66,12 @@ test("plays the intro inline and opens the menu when the video ends", async ({
   const stage = await page.locator(".intro-stage").boundingBox();
   expect(stage?.width).toBe(2560);
   expect(stage!.y + stage!.height).toBeCloseTo(1295, 0);
+  const loading = page.locator("#intro-status");
+  expect(await loading.boundingBox()).toEqual(stage);
+  await expect(loading).toHaveCSS(
+    "background-image",
+    /mesa-de-partes-panorama/,
+  );
   const wide = await media.boundingBox();
   expect(wide?.width).toBe(1280);
   expect(wide?.height).toBe(720);
@@ -77,16 +82,23 @@ test("plays the intro inline and opens the menu when the video ends", async ({
   expect(mobile!.width / mobile!.height).toBeCloseTo(16 / 9);
   const introVideo = page.locator("#intro-video");
   await expect(introVideo).not.toHaveAttribute("controls");
-  await expect(action(page, "Saltar intro")).toBeVisible();
-  await expect(introVideo).toHaveJSProperty("muted", false);
-  await action(page, "Reproducir con sonido").click();
+  await expect(page.locator(".intro-bar")).toBeHidden();
   await expect(page.getByRole("status")).toHaveText("Cargando introducción…");
+  await expect(page.locator(".intro-paint-stroke")).toHaveCSS(
+    "animation-name",
+    "intro-brushstroke",
+  );
+  await expect(introVideo).toHaveJSProperty("muted", true);
+  expect(Number(await introVideo.getAttribute("data-play-requested-at"))).toBeGreaterThanOrEqual(3490);
+  await expect(loading).toHaveAttribute("data-loading", "");
+  await expect(action(page, "Reproducir con sonido")).toHaveCount(0);
   releaseVideo();
   await expect
     .poll(() => introVideo.evaluate((element) => (element as HTMLVideoElement).currentTime))
     .toBeGreaterThan(0);
   await expect(page.locator("#intro-status")).toBeHidden();
-  await expect(introVideo).toHaveJSProperty("muted", false);
+  await expect(action(page, "Saltar intro")).toBeVisible();
+  await expect(action(page, "Activar sonido")).toBeVisible();
   await introVideo.evaluate((element) => {
     const video = element as HTMLVideoElement;
     video.currentTime = video.duration - 0.25;
