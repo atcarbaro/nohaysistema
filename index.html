@@ -73,9 +73,11 @@
         font: inherit;
         font-weight: 700;
       }
-      #intro-screen #intro-play { background: #ffe600; box-shadow: 3px 3px 0 #ff2e88; }
+      #intro-screen #intro-play,
+      #intro-screen #intro-sound[data-muted] { background: #ffe600; box-shadow: 3px 3px 0 #ff2e88; }
       #intro-screen button:hover { background: #ffc145; }
-      #intro-screen #intro-play:hover { background: #2ec4f1; }
+      #intro-screen #intro-play:hover,
+      #intro-screen #intro-sound[data-muted]:hover { background: #2ec4f1; }
       #intro-screen button:focus-visible { outline: 3px solid #2ec4f1; outline-offset: 2px; }
       #intro-status {
         position: absolute;
@@ -110,7 +112,7 @@
             <h1 id="intro-title">Vuelve <span>Mañana</span></h1>
             <div class="intro-actions">
               <button id="intro-play" type="button" hidden>Reintentar</button>
-              <button id="intro-sound" type="button" hidden>Activar sonido</button>
+              <button id="intro-sound" type="button" data-muted>Activar sonido</button>
               <button id="intro-exit" type="button">Saltar intro</button>
             </div>
           </div>

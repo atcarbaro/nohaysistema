@@ -63,13 +63,13 @@ test("plays the intro inline and opens the menu when the video ends", async ({
   await expect(introVideo).not.toHaveAttribute("controls");
   await expect(action(page, "Saltar intro")).toBeVisible();
   await expect(page.getByRole("status")).toHaveText("Cargando introducción…");
+  await expect(introVideo).toHaveJSProperty("muted", true);
+  await action(page, "Activar sonido").click();
   releaseVideo();
   await expect
     .poll(() => introVideo.evaluate((element) => (element as HTMLVideoElement).currentTime))
     .toBeGreaterThan(0);
   await expect(page.locator("#intro-status")).toBeHidden();
-  await expect(introVideo).toHaveJSProperty("muted", true);
-  await action(page, "Activar sonido").click();
   await expect(introVideo).toHaveJSProperty("muted", false);
   await introVideo.evaluate((element) => {
     const video = element as HTMLVideoElement;

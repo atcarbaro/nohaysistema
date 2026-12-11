@@ -61,15 +61,20 @@ function closeIntro() {
   returnFocus = undefined;
 }
 
+function updateSoundButton() {
+  sound.toggleAttribute("data-muted", video.muted);
+  sound.textContent = video.muted ? "Activar sonido" : "Silenciar";
+}
+
 function startIntro(muted) {
   const currentAttempt = ++attempt;
   clearLoading();
   showLoading();
   play.hidden = true;
-  sound.hidden = true;
+  sound.hidden = false;
   exit.textContent = "Saltar intro";
   video.muted = muted;
-  sound.textContent = muted ? "Activar sonido" : "Silenciar";
+  updateSoundButton();
   video.poster = poster.src;
   video.src = video.dataset.src;
   video.hidden = false;
@@ -83,13 +88,10 @@ play.addEventListener("click", () => {
 
 sound.addEventListener("click", () => {
   video.muted = !video.muted;
-  sound.textContent = video.muted ? "Activar sonido" : "Silenciar";
+  updateSoundButton();
 });
 
-video.addEventListener("playing", () => {
-  clearLoading();
-  sound.hidden = false;
-});
+video.addEventListener("playing", clearLoading);
 video.addEventListener("waiting", () => {
   if (!video.hidden && video.hasAttribute("src")) showLoading();
 });
