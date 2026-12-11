@@ -29,6 +29,13 @@
 body {
   margin: 0;
 }
+.intro-stage {
+  background-image:
+    linear-gradient(#1b1b2f80, #1b1b2fd9),
+    url("../assets/mesa-de-partes-panorama.webp");
+  background-position: center, center 70%;
+  background-size: cover;
+}
 #intro-status[data-loading]::before {
   content: "";
   width: clamp(3.75rem, 11vw, 6rem);

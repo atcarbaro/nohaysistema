@@ -24,9 +24,22 @@
       #intro-screen [hidden], #intro-screen[hidden] { display: none; }
       #intro-screen .intro-shell {
         min-height: 100%;
+        display: flex;
+        flex-direction: column;
       }
       #intro-screen .masthead { min-height: 76px; box-sizing: border-box; }
-      #intro-screen .intro-card { border-bottom: 3px solid #1b1b2f; }
+      #intro-screen .intro-card {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      #intro-screen .intro-stage {
+        flex: 1;
+        display: grid;
+        place-items: center;
+        padding-block: clamp(0.5rem, 2svh, 1.5rem);
+        background-color: #1b1b2f;
+      }
       #intro-screen .intro-bar {
         display: flex;
         flex-wrap: wrap;
@@ -112,14 +125,16 @@
             <h1 id="intro-title">Vuelve <span>Mañana</span></h1>
             <div class="intro-actions">
               <button id="intro-play" type="button" hidden>Reintentar</button>
-              <button id="intro-sound" type="button" data-muted>Activar sonido</button>
+              <button id="intro-sound" type="button">Silenciar</button>
               <button id="intro-exit" type="button">Saltar intro</button>
             </div>
           </div>
-          <div class="intro-media">
-            <img id="intro-poster" width="768" height="432" alt="" data-src="./intro-poster.jpg" />
-            <video id="intro-video" aria-label="Introducción de Vuelve Mañana" data-src="./intro.mp4" preload="none" muted playsinline disablepictureinpicture disableremoteplayback hidden></video>
-            <p id="intro-status" role="status"></p>
+          <div class="intro-stage">
+            <div class="intro-media">
+              <img id="intro-poster" width="768" height="432" alt="" data-src="./intro-poster.jpg" />
+              <video id="intro-video" aria-label="Introducción de Vuelve Mañana" data-src="./intro.mp4" preload="auto" playsinline disablepictureinpicture disableremoteplayback hidden></video>
+              <p id="intro-status" role="status"></p>
+            </div>
           </div>
         </div>
       </div>

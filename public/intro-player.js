@@ -44,6 +44,7 @@ function showError(currentAttempt) {
   resetPlayer();
   exit.textContent = "Ir al juego";
   status.textContent = "La introducción no pudo cargar. Puedes reintentar o ir al juego.";
+  play.textContent = "Reintentar";
   play.hidden = false;
   play.focus();
 }
@@ -66,23 +67,33 @@ function updateSoundButton() {
   sound.textContent = video.muted ? "Activar sonido" : "Silenciar";
 }
 
-function startIntro(muted) {
+function startIntro() {
   const currentAttempt = ++attempt;
   clearLoading();
   showLoading();
   play.hidden = true;
   sound.hidden = false;
   exit.textContent = "Saltar intro";
-  video.muted = muted;
+  video.muted = false;
   updateSoundButton();
   video.poster = poster.src;
-  video.src = video.dataset.src;
+  if (!video.hasAttribute("src")) video.src = video.dataset.src;
   video.hidden = false;
-  void video.play().catch(() => showError(currentAttempt));
+  void video.play().catch((error) => {
+    if (intro.hidden || currentAttempt !== attempt) return;
+    if (error.name !== "NotAllowedError") {
+      showError(currentAttempt);
+      return;
+    }
+    if (video.readyState >= 2) clearLoading();
+    play.textContent = "Reproducir con sonido";
+    play.hidden = false;
+    sound.hidden = true;
+  });
 }
 
 play.addEventListener("click", () => {
-  startIntro(video.muted);
+  startIntro();
   exit.focus();
 });
 
@@ -91,9 +102,12 @@ sound.addEventListener("click", () => {
   updateSoundButton();
 });
 
+video.addEventListener("loadeddata", () => {
+  if (!play.hidden) clearLoading();
+});
 video.addEventListener("playing", clearLoading);
 video.addEventListener("waiting", () => {
-  if (!video.hidden && video.hasAttribute("src")) showLoading();
+  if (!video.hidden && play.hidden && video.hasAttribute("src")) showLoading();
 });
 video.addEventListener("error", () => {
   if (video.hasAttribute("src")) showError(attempt);
@@ -107,10 +121,10 @@ document.addEventListener("vm:show-intro", (event) => {
   if (!poster.hasAttribute("src")) poster.src = poster.dataset.src;
   intro.hidden = false;
   root.hidden = true;
-  startIntro(false);
+  startIntro();
   requestAnimationFrame(() => {
     if (!intro.hidden && play.hidden) exit.focus();
   });
 });
 
-if (!intro.hidden) startIntro(true);
+if (!intro.hidden) startIntro();

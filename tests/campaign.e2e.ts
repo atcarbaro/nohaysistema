@@ -40,6 +40,19 @@ test("offers the intro on first visit and lets players replay it from settings",
 test("plays the intro inline and opens the menu when the video ends", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    const nativePlay = HTMLMediaElement.prototype.play;
+    let blockAutoplay = true;
+    HTMLMediaElement.prototype.play = function () {
+      if (this.id === "intro-video" && blockAutoplay) {
+        blockAutoplay = false;
+        return Promise.reject(
+          new DOMException("Autoplay blocked", "NotAllowedError"),
+        );
+      }
+      return nativePlay.call(this);
+    };
+  });
   let releaseVideo!: () => void;
   const pendingVideo = new Promise<void>((resolve) => {
     releaseVideo = resolve;
@@ -51,6 +64,9 @@ test("plays the intro inline and opens the menu when the video ends", async ({
   await page.setViewportSize({ width: 2560, height: 1295 });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   const media = page.locator(".intro-media");
+  const stage = await page.locator(".intro-stage").boundingBox();
+  expect(stage?.width).toBe(2560);
+  expect(stage!.y + stage!.height).toBeCloseTo(1295, 0);
   const wide = await media.boundingBox();
   expect(wide?.width).toBe(1280);
   expect(wide?.height).toBe(720);
@@ -62,9 +78,9 @@ test("plays the intro inline and opens the menu when the video ends", async ({
   const introVideo = page.locator("#intro-video");
   await expect(introVideo).not.toHaveAttribute("controls");
   await expect(action(page, "Saltar intro")).toBeVisible();
+  await expect(introVideo).toHaveJSProperty("muted", false);
+  await action(page, "Reproducir con sonido").click();
   await expect(page.getByRole("status")).toHaveText("Cargando introducción…");
-  await expect(introVideo).toHaveJSProperty("muted", true);
-  await action(page, "Activar sonido").click();
   releaseVideo();
   await expect
     .poll(() => introVideo.evaluate((element) => (element as HTMLVideoElement).currentTime))
