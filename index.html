@@ -77,7 +77,22 @@
       #intro-screen button:hover { background: #ffc145; }
       #intro-screen #intro-play:hover { background: #2ec4f1; }
       #intro-screen button:focus-visible { outline: 3px solid #2ec4f1; outline-offset: 2px; }
-      #intro-status { margin: 0; padding: 0.55rem 1rem; background: #fff6e5; }
+      #intro-status {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.85rem;
+        margin: 0;
+        padding: 1rem;
+        background: #141414d9;
+        color: #fff6e5;
+        text-align: center;
+        font: 700 1rem/1.3 "Courier Prime", monospace;
+        pointer-events: none;
+      }
       #intro-status:empty { display: none; }
     </style>
   </head>
@@ -101,8 +116,8 @@
           <div class="intro-media">
             <img id="intro-poster" width="768" height="432" alt="" data-src="./intro-poster.jpg" />
             <video id="intro-video" aria-label="Introducción de Vuelve Mañana" data-src="./intro.mp4" preload="none" playsinline disablepictureinpicture disableremoteplayback hidden></video>
+            <p id="intro-status" role="status"></p>
           </div>
-          <p id="intro-status" role="status"></p>
         </div>
       </div>
     </section>

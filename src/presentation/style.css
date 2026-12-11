@@ -29,6 +29,25 @@
 body {
   margin: 0;
 }
+#intro-status[data-loading]::before {
+  content: "";
+  width: clamp(3.75rem, 11vw, 6rem);
+  aspect-ratio: 1;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  background:
+    url("../assets/personal.webp") left bottom / 200% 100% no-repeat,
+    var(--dots), var(--paper);
+  box-shadow: 4px 4px 0 var(--hot);
+  animation: intro-clerk 1s ease-in-out infinite;
+}
+@keyframes intro-clerk {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #intro-status[data-loading]::before { animation: none; }
+}
 button,
 input,
 select {

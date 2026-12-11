@@ -11,9 +11,23 @@ let attempt = 0;
 let startupTimeout;
 let returnFocus;
 
+function clearLoading() {
+  clearTimeout(startupTimeout);
+  status.removeAttribute("data-loading");
+  status.textContent = "";
+}
+
+function showLoading() {
+  if (status.hasAttribute("data-loading")) return;
+  status.setAttribute("data-loading", "");
+  status.textContent = "Cargando introducción…";
+  const currentAttempt = attempt;
+  startupTimeout = setTimeout(() => showError(currentAttempt), 8000);
+}
+
 function resetPlayer() {
   ++attempt;
-  clearTimeout(startupTimeout);
+  clearLoading();
   video.pause();
   if (video.hasAttribute("src")) {
     video.removeAttribute("src");
@@ -21,7 +35,6 @@ function resetPlayer() {
   }
   video.hidden = true;
   play.hidden = false;
-  status.textContent = "";
 }
 
 function showError(currentAttempt) {
@@ -48,20 +61,19 @@ function closeIntro() {
 
 play.addEventListener("click", () => {
   const currentAttempt = ++attempt;
-  status.textContent = "Cargando introducción…";
+  showLoading();
   play.hidden = true;
   exit.textContent = "Saltar intro";
   exit.focus();
   video.poster = poster.src;
   video.src = video.dataset.src;
   video.hidden = false;
-  startupTimeout = setTimeout(() => showError(currentAttempt), 8000);
   void video.play().catch(() => showError(currentAttempt));
 });
 
-video.addEventListener("playing", () => {
-  clearTimeout(startupTimeout);
-  status.textContent = "";
+video.addEventListener("playing", clearLoading);
+video.addEventListener("waiting", () => {
+  if (!video.hidden && video.hasAttribute("src")) showLoading();
 });
 video.addEventListener("error", () => {
   if (video.hasAttribute("src")) showError(attempt);

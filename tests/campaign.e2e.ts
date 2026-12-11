@@ -53,13 +53,24 @@ test("plays the intro inline and opens the menu when the video ends", async ({
   const mobile = await media.boundingBox();
   expect(mobile?.width).toBe(390);
   expect(mobile!.width / mobile!.height).toBeCloseTo(16 / 9);
+  let releaseVideo!: () => void;
+  const pendingVideo = new Promise<void>((resolve) => {
+    releaseVideo = resolve;
+  });
+  await page.route("**/intro.mp4", async (route) => {
+    await pendingVideo;
+    await route.continue();
+  });
   await action(page, "Ver introducción").click();
   const introVideo = page.locator("#intro-video");
   await expect(introVideo).not.toHaveAttribute("controls");
   await expect(action(page, "Saltar intro")).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Cargando introducción…");
+  releaseVideo();
   await expect
     .poll(() => introVideo.evaluate((element) => (element as HTMLVideoElement).currentTime))
     .toBeGreaterThan(0);
+  await expect(page.locator("#intro-status")).toBeHidden();
   await introVideo.evaluate((element) => {
     const video = element as HTMLVideoElement;
     video.currentTime = video.duration - 0.25;

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -12,6 +13,13 @@ export default defineConfig({
       generateBundle(_, bundle) {
         const fingerprint = createHash("sha256");
         for (const name of Object.keys(bundle).sort()) fingerprint.update(name);
+        for (const file of [
+          "index.html",
+          "public/intro-player.js",
+          "public/intro-poster.jpg",
+        ]) {
+          fingerprint.update(readFileSync(new URL(file, import.meta.url)));
+        }
         const cache = "vuelve-manana-" + fingerprint.digest("hex").slice(0, 16);
         this.emitFile({
           type: "asset",
